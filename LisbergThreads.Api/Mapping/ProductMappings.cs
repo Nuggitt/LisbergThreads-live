@@ -17,7 +17,10 @@ public static class ProductMappings
         p.ImageUrl,
         p.IsActive,
         Convert.ToBase64String(p.RowVersion),
-        p.Images.OrderBy(i => i.SortOrder).Select(i => i.ImageUrl).ToList());
+        p.Images.OrderBy(i => i.SortOrder).Select(i => i.ImageUrl).ToList())
+    {
+        CreatedAt = p.CreatedAt
+    };
 
     private static readonly Func<Product, ProductDto> Compiled = Projection.Compile();
 

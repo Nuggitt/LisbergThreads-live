@@ -10,7 +10,11 @@ public sealed record ProductDto(
     string? ImageUrl,
     bool IsActive,
     string RowVersionBase64,
-    List<string>? AdditionalImageUrls = null);
+    List<string>? AdditionalImageUrls = null)
+{
+    // When the product was created (UTC); used to sort by newest.
+    public DateTime CreatedAt { get; init; }
+}
 
 public sealed record CreateProductDto(
     string Name,
