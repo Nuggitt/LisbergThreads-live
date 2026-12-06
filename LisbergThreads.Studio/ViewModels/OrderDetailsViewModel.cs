@@ -8,6 +8,8 @@ namespace LisbergThreads.Studio.ViewModels;
 
 public partial class OrderDetailsViewModel : ViewModelBase, IQueryAttributable
 {
+    private const string CopyHint = "Tryk på adressen for at kopiere navn og adresse.";
+
     private readonly StudioApi _api;
     private Guid _orderId;
 
@@ -15,12 +17,13 @@ public partial class OrderDetailsViewModel : ViewModelBase, IQueryAttributable
     {
         _api = api;
         TrackingNumber = string.Empty;
+        AddressHint = CopyHint;
     }
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasOrder), nameof(CustomerName), nameof(CreatedText),
          nameof(StatusLabel), nameof(StatusColor), nameof(PaymentText), nameof(TotalText), nameof(AddressText),
          nameof(ShippingText), nameof(ServicePointText), nameof(HasServicePoint), nameof(NextStepText),
-         nameof(CanAdvance))]
+         nameof(CanAdvance), nameof(IsFinished))]
     public partial OrderDetailsDto? Order { get; set; }
 
     [ObservableProperty]
@@ -28,6 +31,10 @@ public partial class OrderDetailsViewModel : ViewModelBase, IQueryAttributable
 
     [ObservableProperty]
     public partial bool IsRefreshing { get; set; }
+
+    // Shown under the address; confirms the copy right where Ester tapped.
+    [ObservableProperty]
+    public partial string AddressHint { get; set; }
 
     public bool HasOrder => Order is not null;
     public string CustomerName => Order is null ? string.Empty : $"{Order.FirstName} {Order.LastName}";
@@ -55,6 +62,7 @@ public partial class OrderDetailsViewModel : ViewModelBase, IQueryAttributable
 
     public string NextStepText => StatusText.NextStepAction(Order?.Status);
     public bool CanAdvance => StatusText.NextStatus(Order?.Status) is not null;
+    public bool IsFinished => Order is not null && !CanAdvance;
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
@@ -73,16 +81,22 @@ public partial class OrderDetailsViewModel : ViewModelBase, IQueryAttributable
     {
         if (Order is null || StatusText.NextStatus(Order.Status) is not { } next) return;
 
+        // A tracking number typed but not saved yet is saved together with the status change.
+        var tracking = TrackingNumber.Trim();
+        var saveTracking = tracking != (Order.TrackingNumber ?? string.Empty);
         var message = $"Ordren for {CustomerName} ændres til \"{StatusText.Order(next)}\".";
         if (next == OrderStatuses.Shipped && Order.PaymentMethod == PaymentMethods.MobilePay)
             message += "\n\nDet reserverede MobilePay-beløb hæves, når ordren markeres som afsendt.";
-        if (next == OrderStatuses.Shipped && string.IsNullOrWhiteSpace(Order.TrackingNumber))
-            message += "\n\nDer er ikke gemt et trackingnummer endnu.";
+        if (saveTracking && tracking.Length > 0)
+            message += $"\n\nTrackingnummeret {tracking} gemmes også.";
+        else if (next == OrderStatuses.Shipped && tracking.Length == 0)
+            message += "\n\nDer er ikke indtastet et trackingnummer.";
         if (!await ConfirmAsync(NextStepText, message, "Ja, fortsæt")) return;
 
         var order = Order;
         if (await RunAsync(async () =>
             {
+                if (saveTracking) await _api.UpdateTrackingAsync(order.OrderId, tracking, order.TrackingNumber);
                 await _api.UpdateOrderStatusAsync(order.OrderId, next);
                 await LoadOrderAsync();
             }))
@@ -100,6 +114,17 @@ public partial class OrderDetailsViewModel : ViewModelBase, IQueryAttributable
                 await LoadOrderAsync();
             }))
             StatusMessage = "Trackingnummeret blev gemt.";
+    }
+
+    // For the shipping label in Shipmondo: name and address in one tap.
+    [RelayCommand]
+    private async Task CopyAddressAsync()
+    {
+        if (Order is null) return;
+        await Clipboard.Default.SetTextAsync($"{CustomerName}\n{AddressText}");
+        AddressHint = "Navn og adresse er kopieret.";
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        AddressHint = CopyHint;
     }
 
     [RelayCommand]
@@ -123,7 +148,9 @@ public partial class OrderDetailsViewModel : ViewModelBase, IQueryAttributable
     private async Task LoadOrderAsync()
     {
         var order = await _api.GetOrderAsync(_orderId);
+        // Keep a tracking number Ester is typing when the page reloads (e.g. after returning from e-mail).
+        var hasUnsavedTracking = Order is not null && TrackingNumber.Trim() != (Order.TrackingNumber ?? string.Empty);
         Order = order;
-        TrackingNumber = order.TrackingNumber ?? string.Empty;
+        if (!hasUnsavedTracking) TrackingNumber = order.TrackingNumber ?? string.Empty;
     }
 }

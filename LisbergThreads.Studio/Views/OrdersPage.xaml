@@ -16,7 +16,7 @@
         <RefreshView Grid.Row="2" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
             <CollectionView ItemsSource="{Binding Orders}" SelectionMode="Single" SelectedItem="{Binding SelectedOrder}">
                 <CollectionView.EmptyView>
-                    <Label Text="Ingen ordrer her." Style="{StaticResource MutedText}" Margin="0,24"
+                    <Label Text="{Binding EmptyText}" Style="{StaticResource MutedText}" Margin="0,24"
                            HorizontalOptions="Center" IsVisible="{Binding IsEmpty}" />
                 </CollectionView.EmptyView>
                 <CollectionView.ItemsLayout>
@@ -52,12 +52,14 @@
                                     </Label.FormattedText>
                                 </Label>
                                 <Label Grid.Row="2" Grid.Column="1" Style="{StaticResource BodyLabel}" FontAttributes="Bold"
-                                       Text="{Binding Total, Converter={StaticResource Price}}" />
+                                       HorizontalOptions="End" Text="{Binding Total, Converter={StaticResource Price}}" />
                             </Grid>
                         </Border>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
         </RefreshView>
+        <ActivityIndicator Grid.Row="2" IsRunning="{Binding IsFirstLoad}" IsVisible="{Binding IsFirstLoad}"
+                           HorizontalOptions="Center" VerticalOptions="Start" Margin="0,32" />
     </Grid>
 </ContentPage>

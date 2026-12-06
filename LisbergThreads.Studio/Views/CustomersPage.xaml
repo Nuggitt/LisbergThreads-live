@@ -40,5 +40,7 @@
                 </CollectionView.ItemTemplate>
             </CollectionView>
         </RefreshView>
+        <ActivityIndicator Grid.Row="2" IsRunning="{Binding IsFirstLoad}" IsVisible="{Binding IsFirstLoad}"
+                           HorizontalOptions="Center" VerticalOptions="Start" Margin="0,32" />
     </Grid>
 </ContentPage>

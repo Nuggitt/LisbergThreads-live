@@ -5,7 +5,8 @@
              x:Class="LisbergThreads.Studio.Views.LoginPage"
              x:DataType="vm:LoginViewModel"
              Shell.NavBarIsVisible="False"
-             Title="Log ind">
+             Title="Log ind"
+             HideSoftInputOnTapped="True">
 
     <Grid>
         <ActivityIndicator IsRunning="{Binding IsCheckingSession}" IsVisible="{Binding IsCheckingSession}"

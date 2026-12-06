@@ -13,8 +13,11 @@
     <converters:ImageUrlConverter x:Key="ImageUrl" />
     <converters:InvertedBoolConverter x:Key="InvertedBool" />
 
+    <!-- SoftInput: the page makes room for the keyboard (Android 15+ draws apps edge to edge,
+         so the window no longer resizes by itself). No effect while the keyboard is closed. -->
     <Style TargetType="ContentPage" ApplyToDerivedTypes="True">
         <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
+        <Setter Property="SafeAreaEdges" Value="SoftInput" />
     </Style>
 
     <Style x:Key="Card" TargetType="Border">
