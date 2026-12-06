@@ -41,6 +41,14 @@ public abstract partial class ViewModelBase : ObservableObject
         }
     }
 
+    // A short confirmation that disappears by itself, e.g. after saving.
+    protected async Task ShowStatusAsync(string message)
+    {
+        StatusMessage = message;
+        await Task.Delay(TimeSpan.FromSeconds(4));
+        if (StatusMessage == message) StatusMessage = null;
+    }
+
     protected static Task<bool> ConfirmAsync(string title, string message, string accept) =>
         Shell.Current.DisplayAlertAsync(title, message, accept, "Annuller");
 }

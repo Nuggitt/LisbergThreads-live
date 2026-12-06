@@ -5,10 +5,11 @@
              xmlns:orders="clr-namespace:LisbergThreads.Contracts.Orders;assembly=LisbergThreads.Contracts"
              x:Class="LisbergThreads.Studio.Views.OrderDetailsPage"
              x:DataType="vm:OrderDetailsViewModel"
-             Title="Ordre">
+             Title="Ordre"
+             HideSoftInputOnTapped="True">
 
     <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
-        <ScrollView>
+        <ScrollView x:Name="Scroller">
             <VerticalStackLayout Padding="16" Spacing="12">
                 <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
                 <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
@@ -32,13 +33,16 @@
                     <!-- Order flow: Placed -> Confirmed -> Shipped -> Completed -->
                     <Button Text="{Binding NextStepText}" Command="{Binding AdvanceStatusCommand}"
                             IsVisible="{Binding CanAdvance}" />
+                    <Label Text="Ordren er gennemført. Der er ikke flere trin." Style="{StaticResource MutedText}"
+                           HorizontalOptions="Center" IsVisible="{Binding IsFinished}" />
 
                     <!-- Tracking -->
                     <Border Style="{StaticResource Card}">
                         <VerticalStackLayout Spacing="8">
                             <Label Text="Trackingnummer" Style="{StaticResource SectionText}" />
                             <Entry Text="{Binding TrackingNumber}" Placeholder="Fx fra Shipmondo" MaxLength="100"
-                                   IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" />
+                                   IsSpellCheckEnabled="False" IsTextPredictionEnabled="False"
+                                   ReturnType="Done" ReturnCommand="{Binding SaveTrackingCommand}" />
                             <Button Text="Gem tracking" Command="{Binding SaveTrackingCommand}"
                                     Style="{StaticResource SecondaryButton}" />
                         </VerticalStackLayout>
@@ -58,7 +62,12 @@
                                     <TapGestureRecognizer Command="{Binding CallCustomerCommand}" />
                                 </Label.GestureRecognizers>
                             </Label>
-                            <Label Text="{Binding AddressText}" Style="{StaticResource BodyLabel}" />
+                            <Label Text="{Binding AddressText}" Style="{StaticResource BodyLabel}">
+                                <Label.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding CopyAddressCommand}" />
+                                </Label.GestureRecognizers>
+                            </Label>
+                            <Label Text="{Binding AddressHint}" Style="{StaticResource MutedText}" />
                         </VerticalStackLayout>
                     </Border>
 

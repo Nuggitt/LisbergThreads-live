@@ -12,10 +12,16 @@ public sealed record ProductFilter(string Label, Func<ProductDto, bool> Matches)
     public override string ToString() => Label;
 }
 
-public partial class ProductsViewModel : ViewModelBase
+public partial class ProductsViewModel : ViewModelBase, IQueryAttributable
 {
+    // ProductDto holds a list, so record equality would treat every reloaded product as changed.
+    private static readonly IEqualityComparer<ProductDto> SameVersion = EqualityComparer<ProductDto>.Create(
+        (a, b) => a?.Id == b?.Id && a?.RowVersionBase64 == b?.RowVersionBase64,
+        p => p.Id.GetHashCode());
+
     private readonly StudioApi _api;
     private List<ProductDto>? _products;
+    private string? _pendingStatus;
 
     public ProductsViewModel(StudioApi api)
     {
@@ -29,6 +35,7 @@ public partial class ProductsViewModel : ViewModelBase
         ];
         SelectedFilter = Filters[0];
         SearchText = string.Empty;
+        IsFirstLoad = true;
     }
 
     public IReadOnlyList<ProductFilter> Filters { get; }
@@ -50,6 +57,16 @@ public partial class ProductsViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool IsEmpty { get; set; }
 
+    // Spinner until the list has been fetched the first time.
+    [ObservableProperty]
+    public partial bool IsFirstLoad { get; set; }
+
+    // Confirmation from the edit page ("Produktet er gemt."), shown once the list has been refreshed.
+    public void ApplyQueryAttributes(IDictionary<string, object> query)
+    {
+        if (query.TryGetValue("status", out var value) && value is string status) _pendingStatus = status;
+    }
+
     [RelayCommand]
     private async Task LoadAsync()
     {
@@ -59,6 +76,12 @@ public partial class ProductsViewModel : ViewModelBase
             ApplyFilter();
         });
         IsRefreshing = false;
+        IsFirstLoad = false;
+        if (_pendingStatus is { } status)
+        {
+            _pendingStatus = null;
+            await ShowStatusAsync(status);
+        }
     }
 
     [RelayCommand]
@@ -77,15 +100,15 @@ public partial class ProductsViewModel : ViewModelBase
 
     private void ApplyFilter()
     {
-        Products.Clear();
         if (_products is null) return;
         var search = SearchText?.Trim() ?? string.Empty;
         var filter = SelectedFilter ?? Filters[0];
-        foreach (var product in _products
-                     .Where(p => filter.Matches(p)
-                         && (search.Length == 0 || p.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)))
-                     .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase))
-            Products.Add(product);
+        var shown = _products
+            .Where(p => filter.Matches(p)
+                && (search.Length == 0 || p.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)))
+            .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        CollectionSync.Sync(Products, shown, SameVersion);
         IsEmpty = Products.Count == 0;
     }
 }

@@ -4,9 +4,10 @@
              xmlns:vm="clr-namespace:LisbergThreads.Studio.ViewModels"
              x:Class="LisbergThreads.Studio.Views.ProductEditPage"
              x:DataType="vm:ProductEditViewModel"
-             Title="{Binding Title}">
+             Title="{Binding Title}"
+             HideSoftInputOnTapped="True">
 
-    <ScrollView>
+    <ScrollView x:Name="Scroller">
         <VerticalStackLayout Padding="16" Spacing="12">
             <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
 
@@ -47,7 +48,10 @@
                         <Button Grid.Column="1" Text="Vælg billeder" Command="{Binding PickImagesCommand}"
                                 Style="{StaticResource SecondaryButton}" />
                     </Grid>
-                    <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+                    <HorizontalStackLayout Spacing="10" HorizontalOptions="Center" IsVisible="{Binding IsBusy}">
+                        <ActivityIndicator IsRunning="{Binding IsBusy}" HeightRequest="24" WidthRequest="24" />
+                        <Label Text="{Binding BusyText}" Style="{StaticResource MutedText}" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
                 </VerticalStackLayout>
             </Border>
 
@@ -55,16 +59,17 @@
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="6">
                     <Label Text="Navn" Style="{StaticResource BodyLabel}" />
-                    <Entry Text="{Binding Name}" MaxLength="200" />
+                    <Entry Text="{Binding Name}" MaxLength="200" Keyboard="Text" ReturnType="Next" />
                     <Label Text="Beskrivelse" Style="{StaticResource BodyLabel}" />
-                    <Editor Text="{Binding Description}" AutoSize="TextChanges" MinimumHeightRequest="100" MaxLength="10000" />
+                    <Editor Text="{Binding Description}" AutoSize="TextChanges" MinimumHeightRequest="100" MaxLength="10000"
+                            Keyboard="Text" />
                     <Label Text="Størrelse" Style="{StaticResource BodyLabel}" />
-                    <Entry Text="{Binding Size}" Placeholder="Fx 2-3 år" MaxLength="100" />
+                    <Entry Text="{Binding Size}" Placeholder="Fx 2-3 år" MaxLength="100" ReturnType="Next" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto">
                         <Label Text="Pris (kr.)" Style="{StaticResource BodyLabel}" />
                         <Label Grid.Column="1" Text="Lager (stk.)" Style="{StaticResource BodyLabel}" />
-                        <Entry Grid.Row="1" Text="{Binding PriceText}" Keyboard="Numeric" Placeholder="249,95" />
-                        <Entry Grid.Row="1" Grid.Column="1" Text="{Binding StockText}" Keyboard="Numeric" />
+                        <Entry Grid.Row="1" Text="{Binding PriceText}" Keyboard="Numeric" Placeholder="249,95" ReturnType="Next" />
+                        <Entry Grid.Row="1" Grid.Column="1" Text="{Binding StockText}" Keyboard="Numeric" ReturnType="Done" />
                     </Grid>
                     <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
                         <VerticalStackLayout>

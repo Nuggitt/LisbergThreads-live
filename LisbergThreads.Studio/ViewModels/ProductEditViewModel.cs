@@ -12,23 +12,28 @@ namespace LisbergThreads.Studio.ViewModels;
 public partial class ProductEditViewModel : ViewModelBase, IQueryAttributable
 {
     private const int MaxAdditionalImages = 5;
+    private const string TooManyImages = "Et produkt kan have ét hovedbillede og højst 5 ekstra billeder.";
 
     private readonly StudioApi _api;
     private readonly ProductImageService _images;
     private Guid? _productId;
     private string _rowVersion = string.Empty;
     private bool _loaded;
+    private bool _applying;
 
     public ProductEditViewModel(StudioApi api, ProductImageService images)
     {
         _api = api;
         _images = images;
+        _applying = true;
         Name = string.Empty;
         Description = string.Empty;
         Size = string.Empty;
         PriceText = string.Empty;
         StockText = "1";
         IsActive = true;
+        _applying = false;
+        AdditionalImages.CollectionChanged += (_, _) => MarkDirty();
     }
 
     public ObservableCollection<string> AdditionalImages { get; } = [];
@@ -57,14 +62,29 @@ public partial class ProductEditViewModel : ViewModelBase, IQueryAttributable
     [ObservableProperty]
     public partial string? SelectedImage { get; set; }
 
+    // Shown next to the spinner while photos are uploaded.
+    [ObservableProperty]
+    public partial string? BusyText { get; set; }
+
     // The server only deletes products that are inactive in the database.
     [ObservableProperty]
     public partial bool CanDeletePermanently { get; set; }
+
+    // Unsaved changes; leaving the page asks before discarding them.
+    public bool IsDirty { get; private set; }
 
     public bool IsEditing => _productId is not null;
     public string Title => IsEditing ? "Ret produkt" : "Nyt produkt";
     public bool HasMainImage => MainImageUrl is not null;
     private int FreeImageSlots => (MainImageUrl is null ? 1 : 0) + MaxAdditionalImages - AdditionalImages.Count;
+
+    partial void OnNameChanged(string value) => MarkDirty();
+    partial void OnDescriptionChanged(string value) => MarkDirty();
+    partial void OnSizeChanged(string value) => MarkDirty();
+    partial void OnPriceTextChanged(string value) => MarkDirty();
+    partial void OnStockTextChanged(string value) => MarkDirty();
+    partial void OnIsActiveChanged(bool value) => MarkDirty();
+    partial void OnMainImageUrlChanged(string? value) => MarkDirty();
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
@@ -86,13 +106,17 @@ public partial class ProductEditViewModel : ViewModelBase, IQueryAttributable
     {
         if (FreeImageSlots <= 0)
         {
-            ErrorMessage = "Et produkt kan have ét hovedbillede og højst 5 ekstra billeder.";
+            ErrorMessage = TooManyImages;
             return;
         }
+        BusyText = "Uploader billeder …";
         await RunAsync(async () =>
         {
-            foreach (var url in await _images.PickAndUploadAsync(FreeImageSlots)) AddImage(url);
+            var urls = await _images.PickAndUploadAsync(FreeImageSlots,
+                (current, total) => BusyText = total == 1 ? "Uploader billede …" : $"Uploader billede {current} af {total} …");
+            foreach (var url in urls) AddImage(url);
         });
+        BusyText = null;
     }
 
     [RelayCommand]
@@ -100,13 +124,15 @@ public partial class ProductEditViewModel : ViewModelBase, IQueryAttributable
     {
         if (FreeImageSlots <= 0)
         {
-            ErrorMessage = "Et produkt kan have ét hovedbillede og højst 5 ekstra billeder.";
+            ErrorMessage = TooManyImages;
             return;
         }
+        BusyText = "Uploader billede …";
         await RunAsync(async () =>
         {
             if (await _images.CaptureAndUploadAsync() is { } url) AddImage(url);
         });
+        BusyText = null;
     }
 
     [RelayCommand]
@@ -172,7 +198,7 @@ public partial class ProductEditViewModel : ViewModelBase, IQueryAttributable
                 await _api.CreateProductAsync(new CreateProductDto(Name.Trim(), description, size, price, stock,
                     MainImageUrl, IsActive, images));
         });
-        if (saved) await Shell.Current.GoToAsync("..");
+        if (saved) await LeaveAsync(IsEditing ? "Produktet er gemt." : "Produktet er oprettet.");
     }
 
     [RelayCommand]
@@ -183,7 +209,28 @@ public partial class ProductEditViewModel : ViewModelBase, IQueryAttributable
                 $"\"{Name}\" slettes permanent. Produkter, der indgår i en ordre eller kurv, kan ikke slettes.",
                 "Slet"))
             return;
-        if (await RunAsync(() => _api.DeleteProductPermanentlyAsync(id))) await Shell.Current.GoToAsync("..");
+        if (await RunAsync(() => _api.DeleteProductPermanentlyAsync(id))) await LeaveAsync("Produktet er slettet.");
+    }
+
+    // Back arrow and Android's back gesture: unsaved changes are only discarded after confirmation.
+    [RelayCommand]
+    private async Task CloseAsync()
+    {
+        if (IsDirty && !await ConfirmAsync("Kassér ændringer?", "Dine ændringer til produktet er ikke gemt.", "Kassér"))
+            return;
+        IsDirty = false;
+        await Shell.Current.GoToAsync("..");
+    }
+
+    private async Task LeaveAsync(string confirmation)
+    {
+        IsDirty = false;
+        await Shell.Current.GoToAsync("..", new ShellNavigationQueryParameters { ["status"] = confirmation });
+    }
+
+    private void MarkDirty()
+    {
+        if (!_applying) IsDirty = true;
     }
 
     private void AddImage(string url)
@@ -194,6 +241,7 @@ public partial class ProductEditViewModel : ViewModelBase, IQueryAttributable
 
     private void Apply(ProductDto product)
     {
+        _applying = true;
         Name = product.Name;
         Description = product.Description ?? string.Empty;
         Size = product.Size ?? string.Empty;
@@ -205,5 +253,7 @@ public partial class ProductEditViewModel : ViewModelBase, IQueryAttributable
         foreach (var url in product.AdditionalImageUrls ?? []) AdditionalImages.Add(url);
         CanDeletePermanently = !product.IsActive;
         _rowVersion = product.RowVersionBase64;
+        _applying = false;
+        IsDirty = false;
     }
 }
