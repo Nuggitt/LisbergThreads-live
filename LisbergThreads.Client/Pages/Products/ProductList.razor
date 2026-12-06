@@ -12,10 +12,17 @@
 
 <FeedbackNotice Message="@message" IsError="@messageIsError" />
 
-<AuthorizeView Roles="Admin">
-    <Authorized>
-        <div class="mb-4">
-            <div class="product-status-filter">
+<div class="product-toolbar mb-4">
+    <div class="product-filter">
+        <label for="product-sort" class="form-label">Sortér</label>
+        <select id="product-sort" class="form-select" @bind="selectedSort">
+            <option value="@ProductSort.Newest">Nyeste først</option>
+            <option value="@ProductSort.Name">Navn (A–Å)</option>
+        </select>
+    </div>
+    <AuthorizeView Roles="Admin">
+        <Authorized>
+            <div class="product-filter">
                 <label for="product-status-filter" class="form-label">Produktstatus</label>
                 <select id="product-status-filter" class="form-select" @bind="selectedStatusFilter">
                     <option value="@ProductStatusFilter.All">Alle</option>
@@ -24,9 +31,9 @@
                     <option value="@ProductStatusFilter.Inactive">Ikke aktive</option>
                 </select>
             </div>
-        </div>
-    </Authorized>
-</AuthorizeView>
+        </Authorized>
+    </AuthorizeView>
+</div>
 
 @if (isLoading)
 {

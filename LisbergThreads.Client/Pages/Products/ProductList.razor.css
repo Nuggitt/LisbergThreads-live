@@ -51,7 +51,14 @@
     margin-inline: auto;
 }
 
-.product-status-filter {
+/* Sort (everyone) and status filter (admin) side by side; they wrap on narrow screens. */
+.product-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.product-filter {
     width: 280px;
     max-width: 100%;
 }
