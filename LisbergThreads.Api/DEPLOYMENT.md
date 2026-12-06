@@ -28,6 +28,7 @@ Kopiér `appsettings.Local.example.json` til `appsettings.Local.json` i API'ets 
 | `MobilePay:ClientBaseUrl` | `https://lisbergthreads.dk`, eller det relevante HTTPS-testdomæne. |
 | `Bootstrap:AdminUserIds` | Som udgangspunkt tom. Eksisterende Admin-roller bevares i databasen. |
 | `Checkout:AllowTestOrders` | `false` ved offentlig drift. Uden aktiveret MobilePay kan kunder derefter ikke gennemføre køb. |
+| `Firebase:ProjectId` / `ClientEmail` / `PrivateKeyId` / `PrivateKey` | Felterne `project_id`, `client_email`, `private_key_id` og `private_key` fra Firebase-servicekontoens JSON-fil. Tomme felter slår notifikationer til Lisberg Studio fra. Se afsnittet om Lisberg Studio. |
 
 En JWT-nøgle kan genereres lokalt med `openssl rand -base64 64`. Indsæt resultatet direkte i den private serverkonfiguration; undlad at gemme det i shellhistorik, Git eller dokumentation. Miljøvariabler bruger dobbelte understregninger, fx `Jwt__Key` og `Smtp__Password`.
 
@@ -108,6 +109,53 @@ Manuel verifikation i udviklings-/betalings-testmiljø, når konto og priser er 
 3. Gennemfør både et gæstekøb og et køb med login: varebeløb + fragt skal matche MobilePay, ordrebekræftelse og Admin-visning. Lageret må kun trækkes én gang. En ændret klientpris eller pakkeshop fra en anden søgning skal afvises af API'et. Ændres serverens fragtpris, skal checkout afvises, og den nye pris vises til fornyet godkendelse.
 4. Gentag test af sidste vare, gentagne produktlinjer, udsolgte/inaktive varer og genoptaget betaling fra listen nedenfor. Fragttilføjelsen må ikke ændre lagerbeskyttelsen.
 5. Gem og ret tracking som Admin; kontrollér det på kundens ordre og gæstens bekræftelse. En kunde skal få afvist forsøg på at ændre tracking. En ordre kræver fortsat ejerskab, Admin eller korrekt gæstetoken. Afprøv også en ældre ordre uden fragtdata.
+
+## Lisberg Studio (Android-app)
+
+`LisbergThreads.Studio` er en .NET MAUI-app til Android, som bruger de eksisterende admin-endpoints. Alle regler for lager, priser og ordreflow håndhæves fortsat af API'et. Appen har sin egen `LisbergThreads.Studio.sln` og indgår ikke i `LisbergThreads.sln` eller GitHub-workflowet, fordi runneren ikke har MAUI-workloaden.
+
+### Database
+
+Migrationen `AddStudioSessionsAndPushDevices` opretter tabellerne `RefreshTokens` og `PushDevices`. Den ændrer ingen eksisterende tabeller eller data. Anvend den med et gennemgået migrationsscript **før** API'et med appens endpoints publiceres.
+
+### Login og sessioner
+
+Kun brugere med rollen `Admin` kan logge ind i appen (`POST api/auth/app/login`). Appen får det sædvanlige JWT på én time og et refresh-token. Refresh-tokenet gælder i 30 dage fra seneste brug og udskiftes ved hver fornyelse. Kun en SHA-256-hash gemmes i databasen. Bruges et allerede udskiftet token igen, afsluttes alle brugerens app-sessioner. En ændret adgangskode eller profil (security stamp), en deaktiveret konto eller en fjernet Admin-rolle afslutter også sessionen ved næste fornyelse. Log ud tilbagekalder tokenet og afmelder telefonen fra notifikationer.
+
+### Notifikationer med Firebase
+
+Når en ordre er gemt (testordre eller MobilePay), sender API'et en notifikation til alle telefoner, som aktive administratorer har registreret. Afsendelsen sker i baggrunden efter databasetransaktionen, så Firebase aldrig forsinker eller ruller et køb tilbage. Notifikationer i køen går tabt, hvis API'et genstartes, før de er sendt. Ordren findes altid i appens ordreliste.
+
+Engangsopsætning:
+
+1. Opret et projekt på [Firebase-konsollen](https://console.firebase.google.com/). Google Analytics er ikke nødvendigt.
+2. Tilføj en Android-app med pakkenavnet `dk.lisbergthreads.studio`. Hent `google-services.json`, og læg filen i `LisbergThreads.Studio/Platforms/Android/`. Filen er ignoreret af Git. Byg appen igen; uden filen er notifikationer slået fra, og resten af appen virker.
+3. Under *Project settings → Service accounts* vælges *Generate new private key*. Kopiér `project_id`, `client_email`, `private_key_id` og `private_key` til `Firebase`-sektionen i den private `appsettings.Local.json` på serveren. Behold `\n` i nøglen som i JSON-filen. Slet den downloadede fil bagefter, og genstart API'et.
+
+Webhotellet skal kunne lave udgående HTTPS-kald til `oauth2.googleapis.com` og `fcm.googleapis.com`. Fejl fra Firebase logges uden token eller kundedata.
+
+### Byg og installér
+
+Kræver .NET 10 SDK, `dotnet workload install maui-android`, JDK 17 (`JAVA_HOME`) og Android SDK i `~/Android/Sdk`. SDK'et kan installeres med:
+
+```sh
+dotnet build LisbergThreads.Studio/LisbergThreads.Studio.csproj -t:InstallAndroidDependencies -f net10.0-android \
+  -p:AndroidSdkDirectory=$HOME/Android/Sdk -p:JavaSdkDirectory=$JAVA_HOME -p:AcceptAndroidSDKLicenses=True
+```
+
+Under udvikling: Slå udviklerindstillinger og USB-fejlfinding til på telefonen, tilslut den, og kør `dotnet build LisbergThreads.Studio/LisbergThreads.Studio.csproj -t:Run -f net10.0-android`. Debug-builds kan bruge en HTTP-udviklingsserver via **Skift server** på loginsiden. Release-builds kræver HTTPS.
+
+Til Esters telefon bygges en signeret APK. Opret signeringsnøglen én gang med JDK'ens `keytool`, og opbevar den sikkert uden for repositoryet. Opdateringer skal signeres med samme nøgle; ellers skal appen afinstalleres først.
+
+```sh
+keytool -genkeypair -v -keystore ~/lisberg-studio.keystore -alias lisbergstudio -keyalg RSA -keysize 2048 -validity 10000
+read -rs LT_KEYSTORE_PASS && export LT_KEYSTORE_PASS
+dotnet publish LisbergThreads.Studio/LisbergThreads.Studio.csproj -f net10.0-android -c Release \
+  -p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$HOME/lisberg-studio.keystore -p:AndroidSigningKeyAlias=lisbergstudio \
+  -p:AndroidSigningStorePass=env:LT_KEYSTORE_PASS -p:AndroidSigningKeyPass=env:LT_KEYSTORE_PASS
+```
+
+Filen `dk.lisbergthreads.studio-Signed.apk` ligger i `LisbergThreads.Studio/bin/Release/net10.0-android/publish/`. Overfør den til telefonen, åbn den, og tillad installation fra den app, filen åbnes med. Hæv `ApplicationVersion` i projektfilen ved hver ny version.
 
 ## Publicering
 

@@ -19,10 +19,32 @@ namespace LisbergThreads.Api.Data
         public DbSet<Order> Orders => Set<Order>();
         public DbSet<OrderItem> OrderItems => Set<OrderItem>();
         public DbSet<MobilePayPayment> MobilePayPayments => Set<MobilePayPayment>();
+        public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+        public DbSet<PushDevice> PushDevices => Set<PushDevice>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
+
+            builder.Entity<RefreshToken>(e =>
+            {
+                e.Property(t => t.Id).ValueGeneratedNever();
+                e.Property(t => t.TokenHash).HasMaxLength(64).IsRequired();
+                e.Property(t => t.SecurityStamp).HasMaxLength(256).IsRequired();
+                e.HasIndex(t => t.TokenHash).IsUnique();
+                e.HasIndex(t => new { t.UserId, t.ExpiresAt });
+                e.HasOne(t => t.User).WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<PushDevice>(e =>
+            {
+                e.Property(d => d.Id).ValueGeneratedNever();
+                e.Property(d => d.Token).HasMaxLength(Contracts.Notifications.PushDeviceRules.TokenMaxLength)
+                    .IsRequired();
+                e.HasIndex(d => d.Token).IsUnique();
+                e.HasIndex(d => d.UserId);
+                e.HasOne(d => d.User).WithMany().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Cascade);
+            });
 
             builder.Entity<MobilePayPayment>(e =>
             {

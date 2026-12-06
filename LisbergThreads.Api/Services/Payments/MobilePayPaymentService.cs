@@ -5,6 +5,7 @@ using LisbergThreads.Api.Models;
 using LisbergThreads.Api.Services.Cart;
 using LisbergThreads.Api.Services.Checkout;
 using LisbergThreads.Api.Services.Errors;
+using LisbergThreads.Api.Services.Notifications;
 using LisbergThreads.Api.Services.Shipping;
 using LisbergThreads.Contracts.Orders;
 using Microsoft.Data.SqlClient;
@@ -15,7 +16,7 @@ namespace LisbergThreads.Api.Services.Payments;
 // The MobilePay payment flow: create, reconcile, cancel and capture. Order and stock rules live in
 // CheckoutService; this class owns the payment record, its locks and the transaction boundaries.
 public sealed class MobilePayPaymentService(AppDbContext db, MobilePayClient client, IConfiguration configuration,
-    ShippingService shipping, CartService carts, CheckoutService checkout)
+    ShippingService shipping, CartService carts, CheckoutService checkout, OrderNotificationQueue orderNotifications)
 {
     private bool IsTestMode => configuration.GetValue<bool>("Checkout:AllowTestOrders")
         && !configuration.GetValue<bool>("MobilePay:Enabled");
@@ -218,6 +219,7 @@ public sealed class MobilePayPaymentService(AppDbContext db, MobilePayClient cli
         // Order, stock and payment state commit together.
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        if (order is not null) orderNotifications.Enqueue(order.Id);
     }
 
     private async Task CancelRejectedAsync(MobilePayPayment payment, MobilePayDetails remote, CancellationToken cancellationToken)

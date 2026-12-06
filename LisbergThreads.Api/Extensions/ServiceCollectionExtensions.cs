@@ -3,6 +3,7 @@ using LisbergThreads.Api.Services.Auth;
 using LisbergThreads.Api.Services.Cart;
 using LisbergThreads.Api.Services.Checkout;
 using LisbergThreads.Api.Services.Email;
+using LisbergThreads.Api.Services.Notifications;
 using LisbergThreads.Api.Services.Orders;
 using LisbergThreads.Api.Services.Payments;
 using LisbergThreads.Api.Services.Products;
@@ -32,11 +33,22 @@ public static class ServiceCollectionExtensions
         services.AddScoped<CheckoutService>();
         services.AddScoped<OrderService>();
         services.AddScoped<JwtTokenService>();
+        services.AddScoped<AppSessionService>();
 
         services.AddSingleton<ProductUploadPath>();
         services.AddSingleton<ImageStorageService>();
         services.AddSingleton<PasswordResetEmailSender>();
         services.AddSingleton<ContactEmailSender>();
+
+        services.Configure<FirebaseOptions>(configuration.GetSection("Firebase"));
+        services.AddHttpClient("Firebase", client => client.Timeout = TimeSpan.FromSeconds(15)).RemoveAllLoggers();
+        services.AddSingleton(sp => new FirebaseMessagingClient(
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient("Firebase"),
+            sp.GetRequiredService<IOptions<FirebaseOptions>>(),
+            sp.GetRequiredService<ILogger<FirebaseMessagingClient>>()));
+        services.AddScoped<PushNotificationService>();
+        services.AddSingleton<OrderNotificationQueue>();
+        services.AddHostedService<OrderNotificationWorker>();
 
         services.Configure<ShippingOptions>(configuration.GetSection("Shipping"));
         services.AddHttpClient("Shipmondo", client =>

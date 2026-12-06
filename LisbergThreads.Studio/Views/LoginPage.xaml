@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:LisbergThreads.Studio.ViewModels"
+             x:Class="LisbergThreads.Studio.Views.LoginPage"
+             x:DataType="vm:LoginViewModel"
+             Shell.NavBarIsVisible="False"
+             Title="Log ind">
+
+    <Grid>
+        <ActivityIndicator IsRunning="{Binding IsCheckingSession}" IsVisible="{Binding IsCheckingSession}"
+                           HorizontalOptions="Center" VerticalOptions="Center" />
+
+        <ScrollView IsVisible="{Binding IsCheckingSession, Converter={StaticResource InvertedBool}}">
+            <VerticalStackLayout Padding="28,60,28,28" Spacing="14" MaximumWidthRequest="480">
+                <Image Source="logo.png" HeightRequest="110" WidthRequest="110" HorizontalOptions="Center"
+                       SemanticProperties.Description="Lisberg Threads" />
+                <Label Text="Lisberg Studio" Style="{StaticResource TitleText}" FontSize="26"
+                       HorizontalOptions="Center" />
+                <Label Text="Administrér produkter og ordrer i Lisberg Threads." Style="{StaticResource MutedText}"
+                       HorizontalTextAlignment="Center" Margin="0,0,0,12" />
+
+                <Label Text="E-mail" Style="{StaticResource BodyLabel}" />
+                <Entry Text="{Binding Email}" Keyboard="Email" Placeholder="din@mail.dk"
+                       IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" ReturnType="Next" />
+
+                <Label Text="Adgangskode" Style="{StaticResource BodyLabel}" />
+                <Entry Text="{Binding Password}" IsPassword="True" ReturnType="Go"
+                       ReturnCommand="{Binding SignInCommand}" />
+
+                <VerticalStackLayout IsVisible="{Binding IsServerVisible}" Spacing="6">
+                    <Label Text="Server" Style="{StaticResource BodyLabel}" />
+                    <Entry Text="{Binding ServerUrl}" Keyboard="Url" IsSpellCheckEnabled="False"
+                           IsTextPredictionEnabled="False" />
+                </VerticalStackLayout>
+
+                <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
+
+                <Button Text="Log ind" Command="{Binding SignInCommand}" Margin="0,8,0,0" />
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+                <Button Text="Skift server" Command="{Binding ToggleServerCommand}"
+                        Style="{StaticResource SecondaryButton}" HorizontalOptions="Center" Margin="0,24,0,0" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

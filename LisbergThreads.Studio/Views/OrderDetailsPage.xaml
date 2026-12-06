@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:LisbergThreads.Studio.ViewModels"
+             xmlns:orders="clr-namespace:LisbergThreads.Contracts.Orders;assembly=LisbergThreads.Contracts"
+             x:Class="LisbergThreads.Studio.Views.OrderDetailsPage"
+             x:DataType="vm:OrderDetailsViewModel"
+             Title="Ordre">
+
+    <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+        <ScrollView>
+            <VerticalStackLayout Padding="16" Spacing="12">
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+                <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
+                <Label Text="{Binding StatusMessage}" IsVisible="{Binding HasStatusMessage}" Style="{StaticResource SuccessText}" />
+
+                <VerticalStackLayout IsVisible="{Binding HasOrder}" Spacing="12">
+                    <!-- Overview -->
+                    <Border Style="{StaticResource Card}">
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4">
+                            <Label Text="{Binding CustomerName}" Style="{StaticResource TitleText}" />
+                            <Border Grid.Column="1" Style="{StaticResource Badge}" BackgroundColor="{Binding StatusColor}">
+                                <Label Text="{Binding StatusLabel}" Style="{StaticResource BadgeText}" />
+                            </Border>
+                            <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding CreatedText}" Style="{StaticResource MutedText}" />
+                            <Label Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding PaymentText}" Style="{StaticResource BodyLabel}" />
+                            <Label Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding TotalText}" Style="{StaticResource BodyLabel}"
+                                   FontAttributes="Bold" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Order flow: Placed -> Confirmed -> Shipped -> Completed -->
+                    <Button Text="{Binding NextStepText}" Command="{Binding AdvanceStatusCommand}"
+                            IsVisible="{Binding CanAdvance}" />
+
+                    <!-- Tracking -->
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="Trackingnummer" Style="{StaticResource SectionText}" />
+                            <Entry Text="{Binding TrackingNumber}" Placeholder="Fx fra Shipmondo" MaxLength="100"
+                                   IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" />
+                            <Button Text="Gem tracking" Command="{Binding SaveTrackingCommand}"
+                                    Style="{StaticResource SecondaryButton}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Customer -->
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="Kunde" Style="{StaticResource SectionText}" />
+                            <Label Text="{Binding Order.Email}" Style="{StaticResource LinkText}">
+                                <Label.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding EmailCustomerCommand}" />
+                                </Label.GestureRecognizers>
+                            </Label>
+                            <Label Text="{Binding Order.Phone}" Style="{StaticResource LinkText}">
+                                <Label.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding CallCustomerCommand}" />
+                                </Label.GestureRecognizers>
+                            </Label>
+                            <Label Text="{Binding AddressText}" Style="{StaticResource BodyLabel}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Delivery -->
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="Levering" Style="{StaticResource SectionText}" />
+                            <Label Text="{Binding ShippingText}" Style="{StaticResource BodyLabel}" />
+                            <Label Text="Pakkeshop" Style="{StaticResource MutedText}" IsVisible="{Binding HasServicePoint}" />
+                            <Label Text="{Binding ServicePointText}" Style="{StaticResource BodyLabel}"
+                                   IsVisible="{Binding HasServicePoint}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Items -->
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Text="Varer" Style="{StaticResource SectionText}" />
+                            <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Order.Items}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="orders:OrderDetailsItemDto">
+                                        <Grid ColumnDefinitions="56,*,Auto" ColumnSpacing="10">
+                                            <Border StrokeShape="RoundRectangle 8" StrokeThickness="0"
+                                                    HeightRequest="56" WidthRequest="56" BackgroundColor="{StaticResource Secondary}">
+                                                <Image Source="{Binding ImageUrl, Converter={StaticResource ImageUrl}}" Aspect="AspectFill" />
+                                            </Border>
+                                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                                <Label Text="{Binding Name}" Style="{StaticResource BodyLabel}" />
+                                                <Label Style="{StaticResource MutedText}">
+                                                    <Label.FormattedText>
+                                                        <FormattedString>
+                                                            <Span Text="{Binding Quantity}" />
+                                                            <Span Text=" × " />
+                                                            <Span Text="{Binding UnitPrice, Converter={StaticResource Price}}" />
+                                                            <Span Text="  " />
+                                                            <Span Text="{Binding Size}" />
+                                                        </FormattedString>
+                                                    </Label.FormattedText>
+                                                </Label>
+                                            </VerticalStackLayout>
+                                            <Label Grid.Column="2" VerticalOptions="Center" Style="{StaticResource BodyLabel}"
+                                                   Text="{Binding LineTotal, Converter={StaticResource Price}}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
+</ContentPage>

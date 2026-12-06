@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:LisbergThreads.Studio.ViewModels"
+             x:Class="LisbergThreads.Studio.Views.SettingsPage"
+             x:DataType="vm:SettingsViewModel"
+             Title="Mere">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Logget ind som" Style="{StaticResource SectionText}" />
+                    <Label Text="{Binding AccountText}" Style="{StaticResource BodyLabel}" />
+                    <Label Text="{Binding ServerText}" Style="{StaticResource MutedText}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Notifikationer om nye ordrer" Style="{StaticResource SectionText}" />
+                    <Label Text="{Binding PushText}" Style="{StaticResource BodyLabel}" />
+                    <Button Text="Aktivér notifikationer" Command="{Binding EnablePushCommand}"
+                            IsVisible="{Binding CanEnablePush}" Style="{StaticResource SecondaryButton}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Button Text="Log ud" Command="{Binding SignOutCommand}" Style="{StaticResource DangerButton}" />
+            <Label Text="{Binding VersionText}" Style="{StaticResource MutedText}" HorizontalOptions="Center" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

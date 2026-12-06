@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:LisbergThreads.Studio.ViewModels"
+             xmlns:orders="clr-namespace:LisbergThreads.Contracts.Orders;assembly=LisbergThreads.Contracts"
+             x:Class="LisbergThreads.Studio.Views.CustomerDetailsPage"
+             x:DataType="vm:CustomerDetailsViewModel"
+             Title="Kunde">
+
+    <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+        <CollectionView ItemsSource="{Binding Orders}" SelectionMode="Single" SelectedItem="{Binding SelectedOrder}"
+                        Margin="16,0">
+            <CollectionView.Header>
+                <VerticalStackLayout Spacing="12" Padding="0,16,0,12">
+                    <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+                    <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding HasCustomer}">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="{Binding FullName}" Style="{StaticResource TitleText}" />
+                            <Label Text="{Binding AccountText}" Style="{StaticResource MutedText}" />
+                            <Label Text="{Binding Customer.Email}" Style="{StaticResource LinkText}">
+                                <Label.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SendEmailCommand}" />
+                                </Label.GestureRecognizers>
+                            </Label>
+                            <Label Text="{Binding Customer.PhoneNumber}" Style="{StaticResource LinkText}">
+                                <Label.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding CallCommand}" />
+                                </Label.GestureRecognizers>
+                            </Label>
+                        </VerticalStackLayout>
+                    </Border>
+                    <Label Text="Ordrer" Style="{StaticResource SectionText}" IsVisible="{Binding HasCustomer}" />
+                    <Label Text="Kunden har ingen ordrer endnu." Style="{StaticResource MutedText}"
+                           IsVisible="{Binding HasNoOrders}" />
+                </VerticalStackLayout>
+            </CollectionView.Header>
+            <CollectionView.ItemsLayout>
+                <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
+            </CollectionView.ItemsLayout>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="orders:AdminOrderSummaryDto">
+                    <Border Style="{StaticResource Card}" Padding="12">
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                            <Label Text="{Binding CreatedAt, Converter={StaticResource Date}}" Style="{StaticResource BodyLabel}" />
+                            <Border Grid.Column="1" Style="{StaticResource Badge}"
+                                    BackgroundColor="{Binding Status, Converter={StaticResource OrderStatusColor}}">
+                                <Label Text="{Binding Status, Converter={StaticResource OrderStatusText}}"
+                                       Style="{StaticResource BadgeText}" />
+                            </Border>
+                            <Label Grid.Row="1" Text="{Binding Total, Converter={StaticResource Price}}"
+                                   Style="{StaticResource BodyLabel}" FontAttributes="Bold" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </RefreshView>
+</ContentPage>

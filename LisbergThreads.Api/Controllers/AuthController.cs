@@ -18,15 +18,18 @@ namespace LisbergThreads.Api.Controllers
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly JwtTokenService _tokens;
         private readonly PasswordResetEmailSender _passwordResetEmailSender;
+        private readonly AppSessionService _appSessions;
 
         public AuthController(
             UserManager<ApplicationUser> userManager,
             JwtTokenService tokens,
-            PasswordResetEmailSender passwordResetEmailSender)
+            PasswordResetEmailSender passwordResetEmailSender,
+            AppSessionService appSessions)
         {
             _userManager = userManager;
             _tokens = tokens;
             _passwordResetEmailSender = passwordResetEmailSender;
+            _appSessions = appSessions;
         }
 
         [HttpPost("register")]
@@ -97,6 +100,25 @@ namespace LisbergThreads.Api.Controllers
             }
 
             return Ok(await _tokens.CreateLoginResponseAsync(user));
+        }
+
+        // Lisberg Studio: administrators only, with a refresh token so the app stays signed in.
+        [HttpPost("app/login")]
+        [EnableRateLimiting("authentication")]
+        public async Task<ActionResult<AppSessionResponse>> AppLogin(LoginRequest request) =>
+            Ok(await _appSessions.SignInAsync(request.Email, request.Password));
+
+        [HttpPost("app/refresh")]
+        [EnableRateLimiting("authentication")]
+        public async Task<ActionResult<AppSessionResponse>> AppRefresh(RefreshSessionRequest request) =>
+            Ok(await _appSessions.RefreshAsync(request.RefreshToken));
+
+        [HttpPost("app/logout")]
+        [EnableRateLimiting("authentication")]
+        public async Task<IActionResult> AppLogout(RefreshSessionRequest request)
+        {
+            await _appSessions.SignOutAsync(request.RefreshToken);
+            return NoContent();
         }
 
         [Authorize]

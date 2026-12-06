@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:LisbergThreads.Studio.ViewModels"
+             xmlns:products="clr-namespace:LisbergThreads.Contracts.Products;assembly=LisbergThreads.Contracts"
+             x:Class="LisbergThreads.Studio.Views.ProductsPage"
+             x:DataType="vm:ProductsViewModel"
+             Title="Produkter">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Nyt produkt" Command="{Binding AddCommand}" />
+    </ContentPage.ToolbarItems>
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*" Padding="16,12,16,0" RowSpacing="10">
+        <SearchBar Text="{Binding SearchText}" Placeholder="Søg efter produkt" BackgroundColor="{StaticResource White}" />
+        <Picker Grid.Row="1" Title="Vis" ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}"
+                BackgroundColor="{StaticResource White}" />
+
+        <Label Grid.Row="2" Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
+
+        <RefreshView Grid.Row="3" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+            <CollectionView ItemsSource="{Binding Products}" SelectionMode="Single" SelectedItem="{Binding SelectedProduct}">
+                <CollectionView.EmptyView>
+                    <Label Text="Ingen produkter her." Style="{StaticResource MutedText}" Margin="0,24"
+                           HorizontalOptions="Center" IsVisible="{Binding IsEmpty}" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="10" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="products:ProductDto">
+                        <Border Style="{StaticResource Card}" Padding="10">
+                            <Grid ColumnDefinitions="72,*,Auto" ColumnSpacing="12">
+                                <Border StrokeShape="RoundRectangle 8" StrokeThickness="0" HeightRequest="72"
+                                        WidthRequest="72" BackgroundColor="{StaticResource Secondary}">
+                                    <Image Source="{Binding ImageUrl, Converter={StaticResource ImageUrl}}" Aspect="AspectFill" />
+                                </Border>
+                                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                    <Label Text="{Binding Name}" Style="{StaticResource TitleText}" FontSize="16"
+                                           LineBreakMode="TailTruncation" />
+                                    <Label Text="{Binding Size}" Style="{StaticResource MutedText}" />
+                                    <Label Text="{Binding StockQuantity, Converter={StaticResource StockText}}"
+                                           Style="{StaticResource BodyLabel}" />
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="2" VerticalOptions="Center" Spacing="4">
+                                    <Label Text="{Binding Price, Converter={StaticResource Price}}" Style="{StaticResource BodyLabel}"
+                                           FontAttributes="Bold" HorizontalOptions="End" />
+                                    <Border Style="{StaticResource Badge}" BackgroundColor="{StaticResource Gray100}"
+                                            IsVisible="{Binding IsActive, Converter={StaticResource InvertedBool}}"
+                                            HorizontalOptions="End">
+                                        <Label Text="Inaktiv" Style="{StaticResource BadgeText}" />
+                                    </Border>
+                                </VerticalStackLayout>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+    </Grid>
+</ContentPage>

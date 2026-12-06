@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:LisbergThreads.Studio.ViewModels"
+             x:Class="LisbergThreads.Studio.Views.ProductEditPage"
+             x:DataType="vm:ProductEditViewModel"
+             Title="{Binding Title}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
+
+            <!-- Images: one main image and up to 5 extra -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Billeder" Style="{StaticResource SectionText}" />
+                    <Border StrokeShape="RoundRectangle 10" StrokeThickness="0" HeightRequest="220"
+                            BackgroundColor="{StaticResource Secondary}">
+                        <Grid>
+                            <Label Text="Intet hovedbillede endnu" Style="{StaticResource MutedText}"
+                                   HorizontalOptions="Center" VerticalOptions="Center"
+                                   IsVisible="{Binding HasMainImage, Converter={StaticResource InvertedBool}}" />
+                            <Image Source="{Binding MainImageUrl, Converter={StaticResource ImageUrl}}" Aspect="AspectFill" />
+                        </Grid>
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding MainImageTappedCommand}" />
+                        </Border.GestureRecognizers>
+                    </Border>
+                    <CollectionView ItemsSource="{Binding AdditionalImages}" SelectionMode="Single"
+                                    SelectedItem="{Binding SelectedImage}" HeightRequest="88">
+                        <CollectionView.ItemsLayout>
+                            <LinearItemsLayout Orientation="Horizontal" ItemSpacing="8" />
+                        </CollectionView.ItemsLayout>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Border StrokeShape="RoundRectangle 8" StrokeThickness="0" HeightRequest="80"
+                                        WidthRequest="80" BackgroundColor="{StaticResource Secondary}">
+                                    <Image Source="{Binding ., Converter={StaticResource ImageUrl}}" Aspect="AspectFill" />
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                    <Label Text="Tryk på et billede for at fjerne det eller bruge det som hovedbillede."
+                           Style="{StaticResource MutedText}" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <Button Text="Tag billede" Command="{Binding TakePhotoCommand}" Style="{StaticResource SecondaryButton}" />
+                        <Button Grid.Column="1" Text="Vælg billeder" Command="{Binding PickImagesCommand}"
+                                Style="{StaticResource SecondaryButton}" />
+                    </Grid>
+                    <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Details -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Navn" Style="{StaticResource BodyLabel}" />
+                    <Entry Text="{Binding Name}" MaxLength="200" />
+                    <Label Text="Beskrivelse" Style="{StaticResource BodyLabel}" />
+                    <Editor Text="{Binding Description}" AutoSize="TextChanges" MinimumHeightRequest="100" MaxLength="10000" />
+                    <Label Text="Størrelse" Style="{StaticResource BodyLabel}" />
+                    <Entry Text="{Binding Size}" Placeholder="Fx 2-3 år" MaxLength="100" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto">
+                        <Label Text="Pris (kr.)" Style="{StaticResource BodyLabel}" />
+                        <Label Grid.Column="1" Text="Lager (stk.)" Style="{StaticResource BodyLabel}" />
+                        <Entry Grid.Row="1" Text="{Binding PriceText}" Keyboard="Numeric" Placeholder="249,95" />
+                        <Entry Grid.Row="1" Grid.Column="1" Text="{Binding StockText}" Keyboard="Numeric" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                        <VerticalStackLayout>
+                            <Label Text="Vis i webshoppen" Style="{StaticResource BodyLabel}" />
+                            <Label Text="Inaktive produkter er skjult for kunderne." Style="{StaticResource MutedText}" />
+                        </VerticalStackLayout>
+                        <Switch Grid.Column="1" IsToggled="{Binding IsActive}" VerticalOptions="Center" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <Button Text="Gem produkt" Command="{Binding SaveCommand}" />
+            <Button Text="Slet permanent" Command="{Binding DeletePermanentlyCommand}" Style="{StaticResource DangerButton}"
+                    IsVisible="{Binding CanDeletePermanently}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
