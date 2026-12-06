@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell
+    x:Class="LisbergThreads.Studio.AppShell"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:views="clr-namespace:LisbergThreads.Studio.Views"
+    Shell.FlyoutBehavior="Disabled"
+    Title="Lisberg Studio">
+
+    <ShellContent Route="login" ContentTemplate="{DataTemplate views:LoginPage}" />
+
+    <TabBar x:Name="MainTabs" Route="main">
+        <ShellContent Title="Ordrer" Icon="tab_orders.png" Route="orders"
+                      ContentTemplate="{DataTemplate views:OrdersPage}" />
+        <ShellContent Title="Produkter" Icon="tab_products.png" Route="products"
+                      ContentTemplate="{DataTemplate views:ProductsPage}" />
+        <ShellContent Title="Kunder" Icon="tab_customers.png" Route="customers"
+                      ContentTemplate="{DataTemplate views:CustomersPage}" />
+        <ShellContent Title="Mere" Icon="tab_more.png" Route="settings"
+                      ContentTemplate="{DataTemplate views:SettingsPage}" />
+    </TabBar>
+
+</Shell>

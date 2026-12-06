@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:LisbergThreads.Studio.ViewModels"
+             xmlns:orders="clr-namespace:LisbergThreads.Contracts.Orders;assembly=LisbergThreads.Contracts"
+             x:Class="LisbergThreads.Studio.Views.OrdersPage"
+             x:DataType="vm:OrdersViewModel"
+             Title="Ordrer">
+
+    <Grid RowDefinitions="Auto,Auto,*" Padding="16,12,16,0" RowSpacing="10">
+        <Picker Title="Vis" ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}"
+                BackgroundColor="{StaticResource White}" />
+
+        <Label Grid.Row="1" Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
+
+        <RefreshView Grid.Row="2" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+            <CollectionView ItemsSource="{Binding Orders}" SelectionMode="Single" SelectedItem="{Binding SelectedOrder}">
+                <CollectionView.EmptyView>
+                    <Label Text="Ingen ordrer her." Style="{StaticResource MutedText}" Margin="0,24"
+                           HorizontalOptions="Center" IsVisible="{Binding IsEmpty}" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="10" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="orders:AdminOrderSummaryDto">
+                        <Border Style="{StaticResource Card}">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="2">
+                                <Label Style="{StaticResource TitleText}" FontSize="16">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="{Binding FirstName}" />
+                                            <Span Text=" " />
+                                            <Span Text="{Binding LastName}" />
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
+                                <Border Grid.Column="1" Style="{StaticResource Badge}"
+                                        BackgroundColor="{Binding Status, Converter={StaticResource OrderStatusColor}}">
+                                    <Label Text="{Binding Status, Converter={StaticResource OrderStatusText}}"
+                                           Style="{StaticResource BadgeText}" />
+                                </Border>
+                                <Label Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource MutedText}"
+                                       Text="{Binding CreatedAt, Converter={StaticResource Date}}" />
+                                <Label Grid.Row="2" Style="{StaticResource BodyLabel}">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="{Binding TotalItems}" />
+                                            <Span Text=" stk. · " />
+                                            <Span Text="{Binding PaymentStatus, Converter={StaticResource PaymentStatusText}}" />
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
+                                <Label Grid.Row="2" Grid.Column="1" Style="{StaticResource BodyLabel}" FontAttributes="Bold"
+                                       Text="{Binding Total, Converter={StaticResource Price}}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+    </Grid>
+</ContentPage>
