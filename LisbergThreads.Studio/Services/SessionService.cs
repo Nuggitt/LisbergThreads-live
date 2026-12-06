@@ -37,8 +37,8 @@ public sealed class SessionService
         AppSessionResponse session;
         try
         {
-            using var response = await _http.PostAsJsonAsync(StudioSettings.ApiUri("api/auth/app/login"),
-                new LoginRequest(email.Trim(), password));
+            using var response = await _http.PostAsync(StudioSettings.ApiUri("api/auth/app/login"),
+                JsonBody.Create(new LoginRequest(email.Trim(), password)));
             if (!response.IsSuccessStatusCode)
                 throw await ApiErrors.CreateAsync(response, "Login mislykkedes. Prøv igen.");
             session = await ReadSessionAsync(response);
@@ -62,8 +62,8 @@ public sealed class SessionService
             if (_accessToken != rejectedAccessToken) return _accessToken is not null;
             if (_refreshToken is null) return false;
 
-            using var response = await _http.PostAsJsonAsync(StudioSettings.ApiUri("api/auth/app/refresh"),
-                new RefreshSessionRequest(_refreshToken), cancellationToken);
+            using var response = await _http.PostAsync(StudioSettings.ApiUri("api/auth/app/refresh"),
+                JsonBody.Create(new RefreshSessionRequest(_refreshToken)), cancellationToken);
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.BadRequest)
             {
                 Clear();
@@ -91,8 +91,8 @@ public sealed class SessionService
         if (refreshToken is null) return;
         try
         {
-            using var _ = await _http.PostAsJsonAsync(StudioSettings.ApiUri("api/auth/app/logout"),
-                new RefreshSessionRequest(refreshToken));
+            using var _ = await _http.PostAsync(StudioSettings.ApiUri("api/auth/app/logout"),
+                JsonBody.Create(new RefreshSessionRequest(refreshToken)));
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
         {

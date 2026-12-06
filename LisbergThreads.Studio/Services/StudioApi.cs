@@ -97,7 +97,7 @@ public sealed class StudioApi(AuthTokenHandler authTokenHandler)
     }
 
     private static HttpRequestMessage CreateRequest(HttpMethod method, string path, object? body) =>
-        new(method, StudioSettings.ApiUri(path)) { Content = body is null ? null : JsonContent.Create(body) };
+        new(method, StudioSettings.ApiUri(path)) { Content = body is null ? null : JsonBody.Create(body) };
 
     private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, string fallback)
     {
