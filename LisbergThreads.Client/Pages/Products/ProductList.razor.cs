@@ -83,6 +83,7 @@ public partial class ProductList : ComponentBase, IDisposable
         finally { isDeleting = false; }
     }
     private ProductStatusFilter selectedStatusFilter = ProductStatusFilter.All;
+    private ProductSort selectedSort = ProductSort.Newest;
 
     private enum ProductStatusFilter
     {
@@ -90,6 +91,12 @@ public partial class ProductList : ComponentBase, IDisposable
         Active,
         SoldOut,
         Inactive
+    }
+
+    private enum ProductSort
+    {
+        Newest,
+        Name
     }
 
     private bool HasProductSearch =>
@@ -129,7 +136,9 @@ public partial class ProductList : ComponentBase, IDisposable
                         StringComparison.OrdinalIgnoreCase));
             }
 
-            return filteredProducts;
+            return selectedSort == ProductSort.Name
+                ? filteredProducts.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
+                : filteredProducts.OrderByDescending(p => p.CreatedAt).ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase);
         }
     }
 

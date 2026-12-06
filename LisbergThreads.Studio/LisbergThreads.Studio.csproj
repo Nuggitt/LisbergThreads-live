@@ -12,8 +12,8 @@
 
 		<ApplicationTitle>Lisberg Studio</ApplicationTitle>
 		<ApplicationId>dk.lisbergthreads.studio</ApplicationId>
-		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
-		<ApplicationVersion>1</ApplicationVersion>
+		<ApplicationDisplayVersion>1.0.2</ApplicationDisplayVersion>
+		<ApplicationVersion>3</ApplicationVersion>
 
 		<SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
 		<!-- Installeres direkte på telefonen uden Google Play. -->

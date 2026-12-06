@@ -9,11 +9,14 @@ public partial class LoginViewModel : ViewModelBase
     private readonly SessionService _session;
     private readonly PushRegistration _push;
 
+    private const string LastEmailKey = "last_login_email";
+
     public LoginViewModel(SessionService session, PushRegistration push)
     {
         _session = session;
         _push = push;
-        Email = string.Empty;
+        // The e-mail is remembered so only the password must be typed next time.
+        Email = Preferences.Default.Get(LastEmailKey, string.Empty);
         Password = string.Empty;
         ServerUrl = StudioSettings.ApiBaseUrl;
         IsCheckingSession = true;
@@ -65,6 +68,7 @@ public partial class LoginViewModel : ViewModelBase
 
         if (!await RunAsync(() => _session.SignInAsync(Email, Password))) return;
         Password = string.Empty;
+        Preferences.Default.Set(LastEmailKey, Email.Trim());
         await ShowMainAsync();
     }
 

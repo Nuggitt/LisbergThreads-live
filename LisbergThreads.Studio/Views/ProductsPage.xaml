@@ -13,10 +13,17 @@
 
     <Grid RowDefinitions="Auto,Auto,Auto,*" Padding="16,12,16,0" RowSpacing="10">
         <SearchBar Text="{Binding SearchText}" Placeholder="Søg efter produkt" BackgroundColor="{StaticResource White}" />
-        <Picker Grid.Row="1" Title="Vis" ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}"
-                BackgroundColor="{StaticResource White}" />
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="10">
+            <Picker Title="Vis" ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}"
+                    BackgroundColor="{StaticResource White}" />
+            <Picker Grid.Column="1" Title="Sortér" ItemsSource="{Binding Sorts}" SelectedItem="{Binding SelectedSort}"
+                    BackgroundColor="{StaticResource White}" />
+        </Grid>
 
-        <Label Grid.Row="2" Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
+        <VerticalStackLayout Grid.Row="2" Spacing="8">
+            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
+            <Label Text="{Binding StatusMessage}" IsVisible="{Binding HasStatusMessage}" Style="{StaticResource SuccessText}" />
+        </VerticalStackLayout>
 
         <RefreshView Grid.Row="3" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
             <CollectionView ItemsSource="{Binding Products}" SelectionMode="Single" SelectedItem="{Binding SelectedProduct}">
@@ -57,5 +64,7 @@
                 </CollectionView.ItemTemplate>
             </CollectionView>
         </RefreshView>
+        <ActivityIndicator Grid.Row="3" IsRunning="{Binding IsFirstLoad}" IsVisible="{Binding IsFirstLoad}"
+                           HorizontalOptions="Center" VerticalOptions="Start" Margin="0,32" />
     </Grid>
 </ContentPage>

@@ -11,12 +11,16 @@ public sealed class ProductImageService(StudioApi api)
     private const int MaxSize = 2000;
     private const int MaxUploadBytes = 5 * 1024 * 1024;
 
-    public async Task<IReadOnlyList<string>> PickAndUploadAsync(int limit)
+    // onProgress receives (current, total) before each upload, so the page can show how far it has come.
+    public async Task<IReadOnlyList<string>> PickAndUploadAsync(int limit, Action<int, int>? onProgress = null)
     {
-        var files = await MediaPicker.Default.PickPhotosAsync(CreateOptions(limit));
+        var files = (await MediaPicker.Default.PickPhotosAsync(CreateOptions(limit)) ?? []).Take(limit).ToList();
         var urls = new List<string>();
-        foreach (var file in (files ?? []).Take(limit))
-            urls.Add(await UploadAsync(file));
+        for (var i = 0; i < files.Count; i++)
+        {
+            onProgress?.Invoke(i + 1, files.Count);
+            urls.Add(await UploadAsync(files[i]));
+        }
         return urls;
     }
 

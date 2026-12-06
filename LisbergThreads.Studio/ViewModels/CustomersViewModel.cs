@@ -15,6 +15,7 @@ public partial class CustomersViewModel : ViewModelBase
     {
         _api = api;
         SearchText = string.Empty;
+        IsFirstLoad = true;
     }
 
     public ObservableCollection<CustomerSummaryDto> Customers { get; } = [];
@@ -31,6 +32,10 @@ public partial class CustomersViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool IsEmpty { get; set; }
 
+    // Spinner until the list has been fetched the first time.
+    [ObservableProperty]
+    public partial bool IsFirstLoad { get; set; }
+
     [RelayCommand]
     private async Task LoadAsync()
     {
@@ -40,6 +45,7 @@ public partial class CustomersViewModel : ViewModelBase
             ApplyFilter();
         });
         IsRefreshing = false;
+        IsFirstLoad = false;
     }
 
     partial void OnSearchTextChanged(string value) => ApplyFilter();
@@ -53,13 +59,12 @@ public partial class CustomersViewModel : ViewModelBase
 
     private void ApplyFilter()
     {
-        Customers.Clear();
         if (_customers is null) return;
         var search = SearchText?.Trim() ?? string.Empty;
-        foreach (var customer in _customers.Where(c => search.Length == 0
-                     || $"{c.FirstName} {c.LastName}".Contains(search, StringComparison.CurrentCultureIgnoreCase)
-                     || c.Email.Contains(search, StringComparison.CurrentCultureIgnoreCase)))
-            Customers.Add(customer);
+        CollectionSync.Sync(Customers, _customers.Where(c => search.Length == 0
+                || $"{c.FirstName} {c.LastName}".Contains(search, StringComparison.CurrentCultureIgnoreCase)
+                || c.Email.Contains(search, StringComparison.CurrentCultureIgnoreCase))
+            .ToList());
         IsEmpty = Customers.Count == 0;
     }
 }
