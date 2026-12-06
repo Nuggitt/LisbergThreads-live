@@ -3,8 +3,15 @@ name: Build and deploy to Simply
 on:
   push:
     branches: [main, develop]
+    # Lisberg Studio is not part of the website; changes to it alone do not deploy.
+    paths-ignore:
+      - 'LisbergThreads.Studio/**'
+      - 'LisbergThreads.Studio.sln'
   pull_request:
     branches: [main, develop]
+    paths-ignore:
+      - 'LisbergThreads.Studio/**'
+      - 'LisbergThreads.Studio.sln'
   workflow_dispatch:
 
 permissions:

@@ -383,3 +383,8 @@ FodyWeavers.xsd
 *.key
 *.p12
 **/App_Data/
+
+# Lisberg Studio: Firebase app config and the private APK signing key
+LisbergThreads.Studio/Platforms/Android/google-services.json
+*.keystore
+*.jks

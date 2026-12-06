@@ -13,6 +13,7 @@ Projektet forbinder en Blazor-brugerflade med et ASP.NET Core REST API og en SQL
 - Lagerkontrol og beskyttelse mod samtidige køb med EF Core-transaktioner og versionskontrol.
 - Kontaktformular med SMTP-mailafsendelse og begrænsning af gentagne henvendelser.
 - MobilePay-integration med reservation ved godkendelse og hævning ved afsendelse.
+- Android-appen Lisberg Studio til administration af produkter, ordrer og kunder med notifikation om nye ordrer.
 
 ## Teknologier og struktur
 
@@ -22,7 +23,8 @@ Løsningen bruger **.NET 10**, **Blazor WebAssembly**, **ASP.NET Core**, **Entit
 |---|---|
 | `LisbergThreads.Client` | Brugerflade, sider, komponenter og brugerinteraktion. |
 | `LisbergThreads.Api` | REST API, servervalidering, adgangskontrol og databaseadgang. |
-| `LisbergThreads.Contracts` | DTO'er og kontrakter delt mellem klient og API. |
+| `LisbergThreads.Contracts` | DTO'er og kontrakter delt mellem klient, API og app. |
+| `LisbergThreads.Studio` | .NET MAUI-app til Android (administration). Har sin egen `LisbergThreads.Studio.sln`; se `LisbergThreads.Api/DEPLOYMENT.md`. |
 
 Ordreflowet er `Placed → Confirmed → Shipped → Completed`. Varer i kurven reserverer ikke lager; lagerkontrollen gentages, før ordren gennemføres.
 
