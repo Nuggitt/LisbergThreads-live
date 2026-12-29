@@ -97,6 +97,8 @@ app.MapHealthChecks("/health");
 app.Map("/api/{**path}", () => Results.NotFound());
 app.MapFallbackToFile("index.html");
 
+await app.WaitForDatabaseAsync();
+
 using (var scope = app.Services.CreateScope())
 {
     await SeedData.SeedRolesAsync(scope.ServiceProvider);
